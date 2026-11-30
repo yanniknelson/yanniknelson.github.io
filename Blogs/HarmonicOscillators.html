@@ -763,6 +763,44 @@
             </p>
           </div>
         </section>
+        <section class="paragraph right">
+          <div class="blogText">
+            <h3>Wave Derivatives</h3>
+            <p class="with_header">
+              I built this harmonic oscillator library in order to add simple harmonic motion to entity/actor locations in unreal to the motion of
+              those entities/actors feel more organic. However after doing so I realised that simply oscillating the position alone felt wrong, I also needed to oscillate the 
+              rotation of the actors to match their harmonic motion.
+              <br><br>
+              The naive approach to this is to use the sign and mangitude of the offset from the sample of the oscillator and use that to yaw/pitch the rotation.
+              This, however, would have produced an effect where the orientation was always pointing away from the center of oscillation which is incorrect.
+              The correct approach is to use the derivative of the oscillator at the point of the sample, this way the rotation would match the direction in which 
+              the oscillation is 'moving'.
+              <br><br>
+              As such I needed a way to get the derivative of the harmonic oscillator. I shall only describe how I did this for sine waves, but the same process can be done
+              for any type of wave. <br>
+              For the sine function we have:<br>
+              &emsp;1. <math display="inline"><mfrac><mi>d</mi><mi>dx</mi></mfrac><mo>(</mo><mi>sin</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>=</mo><mi>cos</mi><mo>(</mo><mi>x</mi><mo>)</mo></math><br>
+              &emsp;2. <math display="inline"><mfrac><mi>d</mi><mi>dx</mi></mfrac><mo>(</mo><mi>sin</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi>sin</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>=</mo><mi>cos</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi>cos</mi><mo>(</mo><mi>x</mi><mo>)</mo></math><br>
+              &emsp;3. <math display="inline">
+              <mfrac><mi>d</mi><mi>dx</mi></mfrac><mo>(</mo><mi>A</mi><mi>sin</mi><mo>(</mo><mi>Fx</mi><mo>+</mo><mi>p</mi><mn>2</mn><mi>π</mi><mo>)</mo><mo>+</mo><mi>O</mi><mo>)</mo>
+              <mo>=</mo>
+              <mi>AF<mi></mi><mi>cos</mi><mo>(</mo><mn>F</mn><mi>x</mi><mo>+</mo><mi>p</mi><mn>2</mn><mi>π</mi><mo>)</mo>
+              </math><br>
+              &emsp;4. <math display="inline">
+              <mfrac><mi>d</mi><mi>dx</mi></mfrac><mo>(</mo>
+              <msub><mi>A</mi><mn>1</mn></msub><mi>sin</mi><mo>(</mo><msub><mi>F</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>p</mi><mn>1</mn></msub><mn>2</mn><mi>π</mi><mo>)</mo><mo>+</mo><msub><mi>O</mi><mn>1</mn></msub>
+              <mo>+</mo>
+              <msub><mi>A</mi><mn>2</mn></msub><mi>sin</mi><mo>(</mo><msub><mi>F</mi><mn>2</mn></msub><mi>x</mi><mo>+</mo><msub><mi>p</mi><mn>2</mn></msub><mn>2</mn><mi>π</mi><mo>)</mo><mo>+</mo><msub><mi>O</mi><mn>2</mn></msub>
+              <mo>)</mo>v<mo>=</mo>
+              <msub><mi>A</mi><mn>1</mn></msub><msub><mi>F</mi><mn>1</mn></msub><mi>cos</mi><mo>(</mo><msub><mi>F</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>p</mi><mn>1</mn></msub><mn>2</mn><mi>π</mi><mo>)</mo>
+              <mo>+</mo>
+              <msub><mi>A</mi><mn>2</mn></msub><msub><mi>F</mi><mn>2</mn></msub><mi>cos</mi><mo>(</mo><msub><mi>F</mi><mn>2</mn></msub><mi>x</mi><mo>+</mo><msub><mi>p</mi><mn>2</mn></msub><mn>2</mn><mi>π</mi><mo>)</mo>
+              </math><br>
+              Using 3, to get the derivative from our USamplableWaveTable we can store a wave table for Cos as well, then use the same logic to find the sample point and scale the sample using the stored amplitude and frequency.<br>
+              Then using 4, to get the derivative of our harmonic oscillator, we can simply sample the derivative of all of our wave tables and return their sums.
+            </p>
+          </div>
+        </section>
         <div style="clear: both;"></div>
       </div>
     </main>
