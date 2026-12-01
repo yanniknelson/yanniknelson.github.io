@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/CSS/main.min.css" />
+    <link rel="stylesheet" href="/CSS/blogPost.min.css" />
+    <link rel="stylesheet" href="/CSS/ScrollBar.min.css" />
+    <link href="/favicon.ico" rel="icon" type="image/x-icon" />
+    <title>Yannik Nelson - Thargon Experiment</title>
+  </head>
+  <body>
+    <div id="scrollbar"></div>
+    <div id="scrollThumb"></div>
+    <header>
+      <div class="header-container">
+        <div class="content">
+          <h1><a href="/index.html">Yannik Nelson</a></h1>
+          <div class="links">
+            <a href="https://www.linkedin.com/in/yannik-nelson" target="_blank">LinkedIn</a>
+            <a href="https://github.com/yanniknelson" target="_blank">Github</a>
+            <a href="mailto:yannikdanielnelson@gmail.com" target="_blank">Email</a>
+            <a href="/Yannik-Nelson-CV.pdf" target="_blank">CV</a>
+          </div>
+        </div>
+      </div>
+      <hr />
+    </header>
+    <main>
+      <h2>
+        Thargon Experiment
+      </h2>
+      <div class="examples atTop">
+        <div class=".exampleVideo">
+          <iframe width="560" height="315" src="https://www.youtube.com/embed/zmTs6gg3Fkk?si=RFCc9YNyXdHCTf1s" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+      </div>
+      <div class="blog-content">
+        <section class="paragraph left">
+          <div class="blogText">
+            <h3>Overview</h3>
+            <p class="with_header">
+              Years ago, Frontier held a <a href="https://www.youtube.com/watch?v=G8UFEdvqlk8">livestream</a>
+              showing off and explaining how their swarm enemies (<a href="https://elite-dangerous.fandom.com/wiki/Thargon">Thargons</a>) 
+              worked at a high level. I've wanted to attempt implementing this myself for years and have recently had the time to do so.<br>
+              To download the demo (windows only) please go to <a href="https://yanniknelson.itch.io/swarmformationsdemo">its page on itch.io</a>.
+              If you would like to see the source code please contact me via my email (see the header of this page).
+            </p>
+          </div>
+        </section>
+        <section class="paragraph right">
+          <div class="blogText">
+            <h3>Goals</h3>
+            <p class="with_header">
+              My goal with this project was to treat is as if it were a gameplay feature in a bigger project I'm contributing too.
+              This meant I implemented almost all of the features for extensibility, scalability and to support blueprints, so that users of 
+              the system weren't constrained to C++. 
+            </p>
+          </div>
+        </section>
+        <section class="paragraph left">
+          <div class="blogText">
+            <h3>Side Quests</h3>
+            <p class="with_header with_list_bellow">
+              In order to implement the swarms as I wanted, I needed:
+            </p>
+            <ol>
+              <li>Harmonic oscillator - for adding organic distubances to swarm member movement</li>
+              <li>Polar-coordinates - to create formations</li>
+              <li>Critically-damped springs - to pull swarm members to their desired positions</li>
+            </ol>
+            <p class="with_list_above">
+              Having searched the engine source code, I found either no support for these features,
+              or the support that existed was limited to be private in certain modules or implemented with interfaces I would want to change.
+              As such I implemented these myself.
+            </p>
+          </div>
+        </section>
+        <section class="paragraph right">
+          <img
+            src="/Images/SwarmOscillation.png"
+            alt=""
+            class="first"
+          />
+          <div class="blogText">
+            <h3>Harmonic oscillator</h3>
+            <p class="with_header">
+              The unreal harmonic oscillators are confined to the inner workings of the audio and camera modules. As such I implemented my own.<br>
+              To read more about it you can see my write up <a href="/Blogs/HarmonicOscillators.html">here.</a>
+            </p>
+          </div>
+        </section>
+        <section class="paragraph left">
+          <div class="blogText">
+            <h3>Polar Coordinates</h3>
+            <p class="with_header with_list_bellow">
+              Polar coordinates (or really cylindrical coordinates) consist of 3 components:
+            </p>
+            <ol>
+              <li>An offset from the polar frame's origin in the forward direction</li>
+              <li>A radius, describing how far from the offset point the coordinate is (in the polar frame's Up-Right plane)</li>
+              <li>An angle describing the angle between the line from the offset point and the coordinate and the polar frame's Right vector</li>
+            </ol>
+            <p class="with_list_above">
+              To implement polar coordinates I created a USTRUCT(BlueprintType) called FPolarCoordinate to wrap an FVector and limit/augment
+              the operations and could be applied to the values of the vector.
+              <br><br>
+              For example multiplying an FVector by a scalar scales all
+              elements of that vector equally and has the effect of scaling that vector, however scaling a polar coordinate should refrain
+              from scaling the angle component in-order to produce an analegous effect. If you scale a polar coordinate like a vector it's
+              distance from the origin and radius will scale correctly, but it will also rotate around the Forward axis.
+              <br><br>
+              In order to expose the opperators I implemented for polar coordinates to blueprints I created a BlueprintFunctionLibrary inspired by the KismetBlueprintFunctionLibrary.
+              <br><br>
+              Finally I used the polar coordinate struct to create a polar transform, which contains a polar coordinate and a Quaternion for orientation relative to the origin. 
+              For this I also implemented operator overloads and a BlueprintFunctionLibrary.
+            </p>
+          </div>
+        </section>
+        <section class="paragraph left">
+          <img
+              src="/Images/SpringDamping.svg"
+              style="background-color:white"
+              alt="Graph of spring damping from wikipedia"
+              class="first"
+            />
+          <div class="blogText">
+            <h3>Critically Damped Springs</h3>
+            <p class="with_header with_list_bellow">
+              A critically damped spring is a spring that pulls its offset to the stable state value at the fasted rate possible without oscillation.
+              Unreal implements damped springs for use in the camera module with the spring arm, however it is private in that module, as such I had 
+              to implement my own.
+              <br><br>
+              I didn't know how to convert the spring equation <math display="inline"><mi>F</mi><mo>=</mo><mo>-</mo><mi>k</mi><mi>x</mi></math> into 
+              an algorithm/equation for updating positions/velocities using arbitrary target values and timesteps, so I looked around and ended up finding a <a href="https://theorangeduck.com/page/spring-roll-call">blog post by
+              Daniel Holden</a> explaining the maths behind damped spring equations and providing pseudocode.
+              <br><br>
+              I ended up using the pseudocode almost exactly as provided (after giving the variables more meaningful names)
+              for the basic critically damped spring and the spring character update (used to spring velocities for character control).
+              However I had to implement my own <em>'modulo'</em> spring for angles to ensure the value always moved in the direction of the shortest difference And
+              I found the provided pseudocode for Quaternions wasn't working.
+              <br><br>
+              For the <em>modulo</em> springs, I was able to adapt the linear spring code, If the difference between the current value
+              and the target value is less than half of the modulus, then no change was made and the regular spring code could handle it.
+              However if the difference was greater than half the modulus:
+            </p>
+            <ol>
+              <li>Replaced the difference <math display="inline"><mo>-</mo><mn>1</mn><mo>*</mo><mi>sign</mi><mo>(</mo><mi>difference</mi><mo>)</mo><mo>*</mo><mo>(</mo><mi>modulus</mi><mo>-</mo><mi>abs</mi><mo>(</mo><mi>difference</mi><mo>)</mo><mo>)</mo></math></li>
+              <li>Set the goal <math display="inline"><mi>goal</mi><mo>=</mo><mi>current</mi><mo>-</mo><mi>new diff</mi></math></li>
+              <li>Continue with the spring equation as normal</li>
+            </ol>
+            <p class="with_list_above with_list_bellow">
+              Step 2 is important as we use the current position and goal to update the velocities for the next step.<br>
+              As a worked example, with a modulo of 10, a position of 1 and a goal of 9, the difference is -8
+            </p>
+            <ol>
+              <li><math display="inline">
+                <mo>-</mo><mn>1</mn><mo>*</mo><mi>sign</mi><mo>(</mo><mo>-</mo><mn>8</mn><mo>)</mo><mo>*</mo><mo>(</mo><mn>10</mn><mo>-</mo><mi>abs</mi><mo>(</mo><mo>-</mo><mn>8</mn><mo>)</mo><mo>)</mo>
+                <mo>=</mo>
+                <mo>(</mo><mn>10</mn><mo>-</mo><mn>8</mn><mo>)</mo>
+                <mo>=</mo>
+                <mn>2</mn>
+              </math></li>
+              <li><math display="inline"><mi>goal</mi><mo>=</mo><mn>1</mn><mo>-</mo><mn>2</mn><mo>=</mo><mo>-</mo><mn>1</mn></math></li>
+            </ol>
+            <p class="with_list_above with_list_bellow">
+              For the Quaternion spring while the implementation (using scaled axis angles) layed out by int Daniel Holden's blog wasn't working for me, the general approach was correct:
+            </p>
+              <ol>
+                <li>Finding the Quaternion that rotates the goal orientation to the current orientation</li>
+                <li>Convert that difference quaternion to axis and angle</li>
+                <li>Apply the spring (modulo <math display="inline"><mn>2</mn><mi>π</mi></math>) to the angle to pull the difference to 0</li>
+                <li>Use the axis and new angle to create a new, smaller difference quaternion</li>
+                <li>Apply the goal quaternion this new difference quaternion</li>
+              </ol>
+            <p class="with_list_above">
+              The result is a quaternion that is now slightly closer to the goal quaternion.
+            </p>
+          </div>
+        </section>
+        <section class="paragraph right">
+          <img
+            src="/Images/Formations.gif"
+            alt=""
+            class="first"
+          />
+          <img
+            src="/Images/VFormationBlueprint.png"
+            alt=""
+            class="second"
+          />
+          <div class="blogText">
+            <h3>Formations</h3>
+            <p class="with_header with_list_bellow">
+              I refer to the patterns that the swarms make as formations.
+              I wanted formations to be implementable as either blueprints OR C++.
+              To achieve this I created a Blueprintable interface IFormation with exclusively BlueprintNativeEvent functions:<br>
+              </p>
+              <ul>
+                <li>FPolarTransform GetFormationTM(const int32 FormationIndex, const int32 FormationSize, const double TimeInFormation) const</li>
+                <li>double GetFurthestPosBack(const int32 FormationSize) const</li>
+                <li>FName GetFormationName() const</li>
+                <li>double SetSpeed(const double FormationLoopTime, const double TimeInFormation)</li>
+              </ul>
+              <p class="with_list_above">
+              The user can then override the <em>_Implementation</em> of these functions in c++ or override the functions in a blueprint subclass of the interface.
+              <br><br>
+              In order to reduce the need to re-implement the SetSpeed function for each formation, which would mostly just duplicate the same logic,
+              I also created a UFormationBase class implementing IFormation with a UPROPERTY for loop duration and an implementation of SetSpeed.
+              This implementation uses the old loop duration and the time spent in the current formation to calculate a new time in formation that produces the same formation
+              positions with the new speed (meaning the formation positions don't jump when the speed changes, without any need to add bespoke speed change handling in GetFormationTM).
+              <br><br>
+              From here I implemented subclasses of UFormationBase in C++ for a cone, Circle and Spiral formation as well as implementing subclasses with blueprints for a V-shape formation.
+            </p>
+          </div>
+        </section>
+        <section class="paragraph left">
+          <div class="blogText">
+            <h3>Swarm Leader and Members</h3>
+            <p class="with_header with_list_bellow">
+              With all of the work above completed, all of the tools to build the swarm are now available.<br><br>
+              I started with a swarm leader actor. This actor represents the center of the swarm and handles:<br>
+            </p>
+            <ul>
+              <li>Swarm Center Movement: Controllers are able to set target <em>Roll</em>, <em>Pitch</em>, <em>Yaw</em> and <em>Linear</em> velocities which the swarm leader uses SpringCharacterUpdate to apply smoothly and update the orientation and position of the swarm.</li>
+              <li>Swarm Center Movement History: Every .1 seconds or so the Swarm leader adds its position and orientation (rotated 180 degrees about its Up axis) to the begining of a spline</li>
+              <li>Formations: Controllers are able to pass formation pointers to the leader which the leader will store and use when a swarm member asks the leader for its target position</li>
+              <li>Managing Swarm Members: The Leader is responsible for spawning swarm members, assigning thier time offsets, and for updating the formation indexs of each member when the formation changes. This assigned each formation index to the member closest to its position, handling tie breakers by comparing the distances.</li>
+            </ul>
+            <p class="with_list_above with_list_bellow">
+              Swarm members are responsible for handling all of their own movement. Each member stores both its position in world space and an intermediate anchor position in swarm space.<br>
+              Each frame every member asks their leader for their target position as an FPolarTranform and then apply the necessary springs and harmonic oscillation to produce the desired movement.
+              This process is:
+            </p>
+            <ol>
+              <li>Get the target position in swarm space (polar coordinate + orientation with the origin at the begining of the leaders movement history spline).</li>
+              <li>Apply a Polar Transform spring to pull the anchor position closer to the target position</li>
+              <li>Convert the anchors swarm space position in to world space
+                <ol>
+                  <li>Use the polar transform's Zeta (distance from the origin) to query the history spline for the transform at distance Zeta along the spline.</li>
+                  <li>Get the polar transform in world space with a Zeta of 0 and using the retrieved transform as the origin.</li>
+                </ol>
+              </li>
+              <li>Add harmonic motion to the anchor's world space position to make the movement feel organic
+                <ol>
+                  <li>Sample the harmonic oscillator at the current time step (+ an extra offset per component) for each positional component (Forward, Right, Ups) and store it in a postional offset vector</li>
+                  <li>Sample the harmonic oscillator's derivative at the timestep + offset for the Right and Up components</li>
+                  <li>Create a Quaternion using the anchor's Right axis as the rotation axis and the <math display="inline"><msup><mi>tan</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math> of the Up derivative as the angle to create a pitch Quaternion</li>
+                  <li>Create a Quaternion using the anchor's Up axis as the rotation axis and the <math display="inline"><msup><mi>tan</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math> of the Right derivative as the angle to create a yaw Quaternion</li>
+                  <li>Transform the positional offset vector using the anchor point's world space to get the new position</li>
+                  <li>Componse the Yaw and Pitch Quaternions and then apply the anchor's Quaternion to the result to get the new orientation</li>
+                  <li>Create a new <em>'wobbly'</em> transform with the new position and orientation</li>
+                </ol> 
+              </li>
+              <li>Apply a Transform spring (vector + quaternion spring) to the member's current transform with the anchor's <em>'wobbly'</em> world space transform as the goal.</li>
+            </ol>
+            <p class="with_list_above">
+              This process pulls the swarm member to its' target position and orientation deterministically; independant of frame rate; and will converge on the same result (0 distance from target position + wobble) no matter the starting position.
+            </p>
+          </div>
+        </section>
+        <section class="paragraph right">
+          <div class="blogText">
+            <h3>Networking</h3>
+            <p class="with_header with_list_bellow">
+              I have yet to implement replication into this project but my plan to do so is to:
+            </p>
+            <ul>
+              <li>Replicate the position of the swarm leader (along with, on initial replication, just enough of the position history to account for the full required depth of the current formation), the current and target angular and linear velocities, the current formation, and the timestamp at which the formation began. This is all that is required in order to re-create the formation positions on each client.
+                  Inbetween replications, the swarm can assume no change in target angular of linear velocities and the SpringCharacterUpdate will extrapolate reasonable intermediate positions and then at each replication, the leader can replicate the changes in target velocities and time stamps in order to <em>'re-write'</em> the timesteps and the movement history spline.
+              </li>
+              <li>For the swarm members, I will not replicate their position (only replicate the position on initial replication), only their formation index and their harmonic oscillation timestamps + offsets.
+                  Their target positions are determined by their formation index and their harmonic oscillation is determined by their timestamp and offset meaning each client will calculate the same target position and oscillation.
+                  And finally As the process used to pull the member to its target value (+ oscillation) converges regardless of start position and frame rate, each client can independantly simulat the member's motion and will produce very similar
+                  if not identical results.</li>
+            </ul>
+          </div>
+        </section>
+        <div style="clear: both;"></div>
+      </div>
+    </main>
+    <script src="/JavaScript/Scroll.js"></script>
+  </body>
+</html>
