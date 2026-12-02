@@ -32,11 +32,19 @@
         }
       }
 
+
       img {
         max-height: 40vh;
         max-width: 40vh;
         width: 40vh;
       }
+
+      .no_limit {
+          max-width: fit-content;
+          min-width: fit-content;
+          max-height: none;
+          min-height: none;
+        }
 
       .blogText {
         min-height: fit-content;
